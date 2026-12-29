@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checklist de Implementações · Estudos de Campo</title>
+<style>
+:root{--navy:#1e3a5f;--ink:#172334;--muted:#5d6b7e;--line:#dfe5ec;--bg:#f4f6f9;--card:#fff;--yel:#f2b705;--g:#1f8a5b;--b:#2f84c6;--o:#e08a1e;--r:#c9393c;--gr:#8c95a3}
+@media (prefers-color-scheme:dark){:root{--ink:#e7edf5;--muted:#9fb0c4;--line:#2c3a4d;--bg:#0f1a28;--card:#16243a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:14px 20px;border-bottom:4px solid var(--yel)}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;opacity:.85;font-size:12.5px}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{border-left:4px solid var(--gr);padding:8px 12px;background:var(--card);border-radius:8px;border:1px solid var(--line)}.kpi b{font-size:22px;display:block}.kpi span{color:var(--muted);font-size:12px}
+.bar{height:12px;background:#d9e0e8;border-radius:6px;overflow:hidden;display:flex;margin-top:10px}.bar i{display:block;height:100%}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.tools label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid #b9c4d2;border-radius:6px;padding:6px 8px}textarea{width:100%;min-height:52px;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:6px 12px}button.alt{background:transparent;color:var(--ink);border-color:#b9c4d2}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+.group h2{font-size:16px;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.group h2 small{color:var(--muted);font-weight:400}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:9px 4px;border-top:1px solid var(--line)}
+.item input[type=checkbox]{width:18px;height:18px;margin-top:3px}.item .t{font-weight:600}.item.done .t{text-decoration:line-through;opacity:.75}.item .d{color:var(--muted);font-size:12.5px}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;color:#fff;margin-right:6px}
+.s-pend{background:var(--gr)}.s-and{background:var(--o)}.s-impl{background:var(--b)}.s-val{background:var(--g)}.s-blq{background:var(--r)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}.tag{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 7px;color:var(--muted)}
+details.more{margin-top:6px}details.more summary{cursor:pointer;color:var(--b);font-size:12.5px}
+.right{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+@media(max-width:640px){.item{grid-template-columns:auto 1fr}.right{grid-column:1/-1;align-items:stretch}}
+@media print{header{background:#fff;color:#000}.tools,.noprint,details.more summary{display:none}.card{break-inside:avoid}}
+</style></head><body>
+<header><h1>Checklist de implementações · Estudos de Campo</h1><p>Engenharia de Aplicações · Baterias Moura · acompanhamento das funcionalidades do aplicativo, do fluxo de acesso e das pendências</p></header>
+<main id="ck">
+<section class="card"><div class="kpis" id="kpis"></div><div class="bar" id="bar" aria-hidden="true"></div><p id="sum" style="margin:6px 0 0;color:var(--muted);font-size:12.5px"></p></section>
+<section class="card noprint"><div class="tools">
+<label>Buscar<input id="q" type="search" placeholder="Texto, versão, área…"></label>
+<label>Situação<select id="fs"><option value="">Todas</option></select></label>
+<label>Área<select id="fa"><option value="">Todas</option></select></label>
+<label>Versão<select id="fv"><option value="">Todas</option></select></label>
+<button type="button" class="alt" id="clr">Limpar filtros</button>
+<span style="flex:1"></span>
+<button type="button" id="add">+ Novo item</button>
+<button type="button" class="alt" id="csv">Exportar CSV</button>
+<button type="button" class="alt" id="json">Backup (JSON)</button>
+<label class="alt" style="font-size:14px;flex-direction:row;align-items:center;gap:6px;border:1px solid #b9c4d2;border-radius:6px;padding:6px 10px;color:var(--ink);cursor:pointer">Restaurar backup<input id="imp" type="file" accept=".json,application/json" style="display:none"></label>
+<button type="button" class="alt" id="prt">Imprimir</button>
+<button type="button" class="alt" id="rst">Restaurar lista original</button>
+</div><p id="msg" role="status" aria-live="polite" style="margin:6px 0 0;font-size:12.5px;color:var(--muted)"></p></section>
+<div id="list"></div>
+</main>
+<script>
+(()=>{
+const KEY='ec_checklist_impl_v1';
+const ST={pend:'Pendente',and:'Em andamento',impl:'Implementado (aguardando teste)',val:'Validado',blq:'Bloqueado'};
+const ORDER=['blq','and','pend','impl','val'];
+const SEED=[
+// Base do aplicativo
+['Base do aplicativo','≤ V4','Cadastro de amostras com código, modelo, capacidade, aplicação, cliente, veículo e responsável','Gravação na lista AMOSTRAS (SharePoint) via Power Automate.','impl'],
+['Base do aplicativo','≤ V4','Integração HTML → Power Automate → SharePoint (carregar, criar, atualizar)','Fluxo "API Estudos de Campo" com chave e listas AMOSTRAS / AVALIAÇÃO EM CAMPO.','impl'],
+['Base do aplicativo','≤ V4','Vinculação da amostra ao veículo e liberação para avaliações','Define início do teste, KM inicial e próxima avaliação.','impl'],
+['Base do aplicativo','≤ V4','Registro de avaliações em campo (CCA, RI, peso, tensões, correntes, SOC/SOH, inspeção visual)','Vinculadas pelo ID da amostra e data.','impl'],
+['Base do aplicativo','≤ V4','Edição de avaliação já registrada','Mantém amostra, vínculo e registro de falha.','impl'],
+['Base do aplicativo','≤ V4','Transferência de veículo preservando ID, etiqueta e histórico','Acumula KM e tempo do veículo anterior.','impl'],
+['Base do aplicativo','≤ V4','Registro de falha e encaminhamento para laboratório (Pendente → Em Análise → Análise concluída)','Dados gravados na lista AMOSTRAS (STATUS, MODODEFALHA, Observações [EC-LAB]).','impl'],
+['Base do aplicativo','≤ V4','Leitura de QR Code e etiquetas das amostras','Inclui modelos de etiqueta para impressora térmica.','impl'],
+['Base do aplicativo','≤ V4','Modo local / cópia offline da última leitura','Visualização sem conexão.','impl'],
+['Base do aplicativo','≤ V4','Importação em lote de amostras e avaliações históricas','Sincronização de lote.','impl'],
+// V4
+['Catálogo e cadastro','V4','Integração com o catálogo mestre TB_BateriasAplicao','Seleção pesquisável de modelos com fabricante, capacidade, CCA nominal, tecnologia, peso, regime, segmento e part number.','val','Teste de modelo diferente funcionou; colunas gravadas e lidas após sincronização.'],
+['Catálogo e cadastro','V4','Cadastro de amostras experimentais sem depender do catálogo','','val','Validado pelo Marcio.'],
+['Versões','V4.1','Versão V4.1 do aplicativo','','val','Validada pelo usuário.'],
+// Resultados / exportações
+['Resultados e relatórios','V4.2','Filtros múltiplos (ex.: dois projetos ao mesmo tempo)','','impl'],
+['Resultados e relatórios','V4.3','PowerPoint e PDF respeitando exatamente os filtros ativos','Correção do caso "filtro de dois projetos saiu com todas as baterias".','impl'],
+['Resultados e relatórios','V4.4','Relatórios completos dinâmicos restaurados nas exportações','','impl'],
+['Resultados e relatórios','≤ V4.5','Painel de Resultados: KPIs, tempo em campo, dispersão de desgaste (tempo/KM), retenção por modelo e aplicação','','impl'],
+['Resultados e relatórios','≤ V4.5','Validação do produto, SOC/SOH por finalidade, edição de layout dos painéis, Exportar Excel e Personalizar relatório','','impl'],
+['Resultados e relatórios','≤ V4.5','Filtro por finalidade do projeto e filtro por amostra (clique na dispersão)','','impl'],
+['Interface','V4.5','Melhorias 3, 4 e 7 da avaliação de projeto de referência','Itens escolhidos pelo Marcio a partir da análise do Engenheiro Virtual Hub.','impl'],
+// V4.6
+['Interface','V4.6','Visual nas cores da Moura (azul e amarelo)','','impl','Testes locais com Playwright.'],
+['Interface','V4.6','Seletor de tema claro / escuro com memória no navegador','','impl'],
+['Interface','V4.6','Tela de Amostras responsiva no celular e Assistente de Resultados reposicionado','','impl'],
+['Acesso de usuários','V4.6','Tela de primeiro acesso com perfil local (nome, e-mail, unidade)','Substituída na V4.7 pelo acesso com aprovação.','impl'],
+// Etapa 1 SharePoint / Flow
+['Acesso de usuários','Etapa 1','Lista USUARIOS_ESTUDOS_CAMPO criada com colunas e valores padrão','NomeCompleto (Title), Email único, Unidade, Status, Perfil, datas, AprovadoPor, Observacao, UltimoAcesso.','val','Prints conferidos.'],
+['Acesso de usuários','Etapa 1','Cadastro do administrador (Marcio Freire · Aprovado · Administrador)','','val'],
+['Acesso de usuários','Etapa 1','Permissões exclusivas na lista de usuários (somente administradores editam)','Impede que o usuário se aprove sozinho.','pend','Confirmar se a herança de permissões foi quebrada.'],
+['Acesso de usuários','Etapa 1','Fluxo EC_Acesso_Usuarios: gatilho HTTP, normalização do e-mail e bloqueio de domínio (@grupomoura.com)','','val','T1 domínio inválido → erro 400.'],
+['Acesso de usuários','Etapa 1','Consulta de status (Aprovado, Pendente, Recusado, Bloqueado, NaoCadastrado)','','val','T2/T3 aprovados.'],
+['Acesso de usuários','Etapa 1','Solicitação de acesso grava item Pendente e impede duplicidade','','val','T4/T5 aprovados.'],
+['Acesso de usuários','Etapa 1','Aprovação do administrador pelo Teams e Outlook, atualizando Aprovado/Recusado','','val','Corrigida a condição "Approve"; aprovação e recusa testadas.'],
+['Acesso de usuários','Etapa 1','E-mail de aviso ao usuário (aprovado / recusado)','Conexão do Outlook refeita.','val'],
+['Acesso de usuários','Etapa 1','Resposta para ação inválida','','val','T6 → erro 400.'],
+['Acesso de usuários','Etapa 1','Cabeçalho Content-Type com charset=utf-8 nas respostas do fluxo','Ajuste opcional para acentuação no PowerShell.','pend'],
+['Acesso de usuários','Etapa 1','Excluir itens de teste da lista e a conexão antiga do Outlook','','pend'],
+['Acesso de usuários','Etapa 1','Fluxo principal conferir se o e-mail está Aprovado antes de gravar','Hoje a liberação é controlada pela tela do aplicativo.','pend'],
+// V4.7
+['Acesso de usuários','V4.7','Tela de acesso integrada ao fluxo (consultar status, solicitar, Pendente, Recusado, Bloqueado)','Nome e perfil no topo; botão Trocar usuário.','impl','Testado com respostas simuladas.'],
+['Acesso de usuários','V4.7.1','URL do fluxo de acesso embutida no HTML (EC47_URL_FLUXO)','','impl','Falta teste com o fluxo real pelo navegador.'],
+['Segurança','V4.7.1','Regenerar a URL assinada do gatilho (foi exposta no chat) e atualizar no HTML','','pend'],
+['Segurança','Etapa 2','Login corporativo Microsoft (Entra ID)','Exige endereço https fixo (Azure Static Web Apps, SPFx ou Power Apps) e apoio da TI.','blq','HTML hoje é aberto como arquivo local.'],
+// V4.8
+['Amostras','V4.8','Encerrar amostra sem falha (Moto Vendida, Amostra extraviada, Teste Finalizado, Substituído, Cancelado)','Grava STATUS, DATA_FINAL_AM, KMFINAL e Observações [EC-END]; suspende cobrança de avaliações.','impl','Testado em modo local.'],
+['Amostras','V4.8','Conferir opções da coluna STATUS (Escolha) na lista AMOSTRAS','Precisa conter as 5 opções de encerramento.','pend'],
+['Amostras','V4.8','Corrigir amostra 16-2025 (ID 289) registrada como falha "Moto vendida"','Trocar STATUS para Moto Vendida, limpar modo e data da falha.','pend'],
+// V4.9–4.11
+['Resultados e relatórios','V4.9','Agrupar comparativos por Amostra (eixo X com número das amostras)','CCA, RI e Peso inicial × atual.','impl','Testado com dados de demonstração.'],
+['Resultados e relatórios','V4.10','Gráficos personalizados estilo Power BI (eixo X, valores, legenda, agregação, tipo, base, ordenação, Top N)','Até 12 gráficos, salvos no navegador, download PNG.','impl'],
+['Resultados e relatórios','V4.11','Gráficos personalizados incluídos no PowerPoint e no PDF','Divididos em partes acima de 20 categorias.','impl'],
+['Indicadores','V4.11','Queda da tensão durante as partidas (mín/méd/máx)','Tensão em repouso − tensão na partida.','impl','Validar com dados reais de partida.'],
+['Indicadores','V4.11','Perda de CCA durante as avaliações (mín/méd/máx)','','impl'],
+['Indicadores','V4.11','Aumento da resistência interna durante as avaliações (mín/méd/máx)','','impl'],
+['Indicadores','V4.11','KM acumulado durante os estudos','','impl'],
+['Indicadores','V4.11','KM rodado por grama de peso perdido no final dos estudos','','impl'],
+['Indicadores','V4.11','Perda gradual da corrente de partida (mín/méd/máx)','','impl','Validar com dados reais de partida.'],
+];
+const seed=()=>SEED.map((r,i)=>({id:'s'+i,area:r[0],ver:r[1],title:r[2],desc:r[3]||'',st:r[4],note:r[5]||'',upd:''}));
+let D;try{D=JSON.parse(localStorage.getItem(KEY)||'null')}catch{D=null}
+if(!Array.isArray(D)||!D.every(x=>x&&x.id&&x.title&&ST[x.st]))D=seed();
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const today=()=>new Date().toLocaleDateString('pt-BR');
+const say=t=>{$('#msg').textContent=t};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch{say('Não foi possível salvar neste navegador.')}}
+const verKey=v=>{const m=/(\d+)(?:\.(\d+))?(?:\.(\d+))?/.exec(v);return v.startsWith('≤')?-1:/Etapa/.test(v)?(m?50+ +m[1]:60):m?(+m[1])*1e4+(+(m[2]||0))*100+(+(m[3]||0)):999};
+function opts(){const fill=(id,vals,lab)=>{const el=$(id),cur=el.value;el.innerHTML='<option value="">Todas</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(lab?lab(v):v)}</option>`).join('');el.value=vals.includes(cur)?cur:''};
+ fill('#fs',ORDER,v=>ST[v]);fill('#fa',[...new Set(D.map(x=>x.area))].sort((a,b)=>a.localeCompare(b,'pt-BR')));fill('#fv',[...new Set(D.map(x=>x.ver))].sort((a,b)=>verKey(a)-verKey(b)))}
+function kpis(){const c=Object.fromEntries(ORDER.map(k=>[k,D.filter(x=>x.st===k).length])),n=D.length||1,col={val:'var(--g)',impl:'var(--b)',and:'var(--o)',pend:'var(--gr)',blq:'var(--r)'};
+ $('#kpis').innerHTML=`<div class="kpi" style="border-left-color:var(--navy)"><b>${D.length}</b><span>Itens no checklist</span></div>`+['val','impl','and','pend','blq'].map(k=>`<div class="kpi" style="border-left-color:${col[k]}"><b>${c[k]}</b><span>${ST[k]}</span></div>`).join('');
+ $('#bar').innerHTML=['val','impl','and','pend','blq'].map(k=>`<i style="width:${c[k]/n*100}%;background:${col[k]}" title="${ST[k]}: ${c[k]}"></i>`).join('');
+ $('#sum').textContent=`${Math.round((c.val+c.impl)/n*100)}% implementado · ${Math.round(c.val/n*100)}% validado em uso real · ${c.pend+c.and+c.blq} item(ns) em aberto.`}
+function itemHtml(x){return `<div class="item ${x.st==='val'?'done':''}" data-id="${esc(x.id)}"><input type="checkbox" aria-label="Marcar como validado: ${esc(x.title)}" ${x.st==='val'?'checked':''} data-act="chk">
+<div><div class="t">${esc(x.title)}</div>${x.desc?`<div class="d">${esc(x.desc)}</div>`:''}<div class="meta"><span class="badge s-${x.st}">${ST[x.st]}</span><span class="tag">${esc(x.ver)}</span><span class="tag">${esc(x.area)}</span>${x.upd?`<span class="tag">Atualizado em ${esc(x.upd)}</span>`:''}</div>
+${x.note?`<div class="d" style="margin-top:4px"><b>Evidência / observação:</b> ${esc(x.note)}</div>`:''}
+<details class="more"><summary>Editar</summary><div style="display:grid;gap:6px;margin-top:6px"><label class="d">Título<input data-f="title" value="${esc(x.title)}" maxlength="200" style="width:100%"></label><label class="d">Descrição<textarea data-f="desc" maxlength="600">${esc(x.desc)}</textarea></label><label class="d">Evidência / observação (teste, data, quem validou)<textarea data-f="note" maxlength="600">${esc(x.note)}</textarea></label><div style="display:flex;gap:6px;flex-wrap:wrap"><label class="d">Versão<input data-f="ver" value="${esc(x.ver)}" maxlength="30"></label><label class="d">Área<input data-f="area" value="${esc(x.area)}" maxlength="60"></label></div><div><button type="button" data-act="savef">Salvar edição</button> <button type="button" class="alt" data-act="del">Excluir item</button></div></div></details></div>
+<div class="right"><select data-act="st" aria-label="Situação">${ORDER.map(k=>`<option value="${k}" ${k===x.st?'selected':''}>${ST[k]}</option>`).join('')}</select></div></div>`}
+function paint(){opts();kpis();const q=norm($('#q').value),fs=$('#fs').value,fa=$('#fa').value,fv=$('#fv').value;
+ const rows=D.filter(x=>(!fs||x.st===fs)&&(!fa||x.area===fa)&&(!fv||x.ver===fv)&&(!q||norm([x.title,x.desc,x.note,x.ver,x.area].join(' ')).includes(q)));
+ const g=new Map();for(const x of rows){if(!g.has(x.area))g.set(x.area,[]);g.get(x.area).push(x)}
+ $('#list').innerHTML=rows.length?[...g].map(([a,xs])=>{xs.sort((p,r)=>verKey(p.ver)-verKey(r.ver));const ok=xs.filter(x=>x.st==='val'||x.st==='impl').length;return `<section class="card group"><h2>${esc(a)} <small>${ok}/${xs.length} implementados · ${xs.filter(x=>x.st==='val').length} validados</small></h2>${xs.map(itemHtml).join('')}</section>`}).join(''):'<section class="card"><p>Nenhum item com esses filtros.</p></section>'}
+function upd(id,f){const x=D.find(y=>y.id===id);if(!x)return;f(x);x.upd=today();save();paint()}
+$('#list').addEventListener('change',e=>{const it=e.target.closest('.item');if(!it)return;const id=it.dataset.id,a=e.target.dataset.act;
+ if(a==='st')upd(id,x=>x.st=ST[e.target.value]?e.target.value:x.st);else if(a==='chk')upd(id,x=>x.st=e.target.checked?'val':(x.st==='val'?'impl':x.st))});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=b.closest('.item'),id=it?.dataset.id;
+ if(b.dataset.act==='savef'){const v={};it.querySelectorAll('[data-f]').forEach(el=>v[el.dataset.f]=el.value.trim());if(!v.title){say('O título não pode ficar vazio.');return}upd(id,x=>Object.assign(x,{title:v.title.slice(0,200),desc:v.desc.slice(0,600),note:v.note.slice(0,600),ver:v.ver.slice(0,30)||'Sem versão',area:v.area.slice(0,60)||'Geral'}));say('Item atualizado.')}
+ if(b.dataset.act==='del'&&confirm('Excluir este item do checklist?')){D=D.filter(x=>x.id!==id);save();paint();say('Item excluído.')}});
+['#q','#fs','#fa','#fv'].forEach(s=>$(s).addEventListener(s==='#q'?'input':'change',paint));
+$('#clr').addEventListener('click',()=>{['#q','#fs','#fa','#fv'].forEach(s=>$(s).value='');paint()});
+$('#add').addEventListener('click',()=>{const t=prompt('Título da nova funcionalidade:');if(!t||!t.trim())return;const v=(prompt('Versão (ex.: V4.12):','V4.12')||'').trim()||'Sem versão',a=(prompt('Área (ex.: Resultados e relatórios):','Geral')||'').trim()||'Geral';D.push({id:'n'+Date.now().toString(36),area:a.slice(0,60),ver:v.slice(0,30),title:t.trim().slice(0,200),desc:'',st:'pend',note:'',upd:today()});save();['#q','#fs','#fa','#fv'].forEach(s=>$(s).value='');paint();say('Item adicionado como Pendente.')});
+const dl=(name,blob)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)};
+$('#csv').addEventListener('click',()=>{const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Área','Versão','Funcionalidade','Descrição','Situação','Evidência / observação','Atualizado em'],...D.map(x=>[x.area,x.ver,x.title,x.desc,ST[x.st],x.note,x.upd])];dl('Checklist_Estudos_de_Campo.csv',new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));say('CSV exportado (abre no Excel).')});
+$('#json').addEventListener('click',()=>{dl('Checklist_Estudos_de_Campo_backup.json',new Blob([JSON.stringify({versao:1,data:new Date().toISOString(),itens:D},null,1)],{type:'application/json'}));say('Backup gerado.')});
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),it=Array.isArray(j)?j:j.itens;if(!Array.isArray(it)||!it.length||!it.every(x=>x&&x.id&&x.title&&ST[x.st]))throw 0;if(!confirm(`Substituir o checklist atual por ${it.length} itens do backup?`))return;D=it.map(x=>({id:String(x.id),area:String(x.area||'Geral'),ver:String(x.ver||'Sem versão'),title:String(x.title),desc:String(x.desc||''),st:x.st,note:String(x.note||''),upd:String(x.upd||'')}));save();paint();say('Backup restaurado.')}catch{say('Arquivo de backup inválido.')}});
+$('#prt').addEventListener('click',()=>{document.querySelectorAll('details.more').forEach(d=>d.open=false);print()});
+$('#rst').addEventListener('click',()=>{if(confirm('Restaurar a lista original? Suas alterações neste navegador serão perdidas (faça um backup antes).')){D=seed();save();paint();say('Lista original restaurada.')}});
+paint();
+})();
+</script></body></html>
